@@ -33,11 +33,11 @@ jobs:
           SOURCE_REF: ${{ inputs.source_ref }}
         run: |
           REF="${SOURCE_REF:-$IMAGE_TAG}"
-          VERSION="${REF#v}"
+          VERSION="${IMAGE_TAG#v}"
           VERSION="${VERSION%%-*}"
           echo "ref=$REF" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building $UPSTREAM_REPO@$REF as $IMAGE_TAG (expect version $VERSION)"
+          echo "Building $UPSTREAM_REPO@$REF as $IMAGE_TAG (expect switchyard-server $VERSION from image_tag)"
 
       - name: Checkout upstream source
         uses: actions/checkout@v4
