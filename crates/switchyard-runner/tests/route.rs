@@ -181,3 +181,54 @@ batch_size = 8
     assert_eq!(max_length, Some(4096));
     assert_eq!(batch_size, Some(8));
 }
+
+// The Helm chart renders one of these per `router.algorithm`. `Auto` requires
+// the tier targets and rejects the single `target` that `Passthrough` uses
+// (the enum is `deny_unknown_fields`), so a chart that renders `target` for
+// `auto` produces a config the router refuses to load.
+#[test]
+fn algorithm_spec_accepts_the_configs_the_helm_chart_renders() {
+    let stage_router: AlgorithmSpec = toml::from_str(
+        r#"
+type = "stage_router"
+efficient_target = "target_0"
+capable_target = "target_1"
+picker = "efficient_first"
+confidence_threshold = 0.5
+"#,
+    )
+    .expect("stage_router config should parse");
+
+    let auto: AlgorithmSpec = toml::from_str(
+        r#"
+type = "auto"
+capable_target = "target_1"
+efficient_target = "target_0"
+"#,
+    )
+    .expect("auto config should parse");
+
+    let passthrough: AlgorithmSpec = toml::from_str(
+        r#"
+type = "passthrough"
+target = "target_0"
+"#,
+    )
+    .expect("passthrough config should parse");
+
+    assert!(matches!(stage_router, AlgorithmSpec::StageRouter { .. }));
+    assert!(matches!(auto, AlgorithmSpec::Auto { .. }));
+    assert!(matches!(passthrough, AlgorithmSpec::Passthrough { .. }));
+}
+
+// The chart previously rendered `target` for `auto`, which the router rejects.
+#[test]
+fn algorithm_spec_rejects_target_for_auto() {
+    let result: Result<AlgorithmSpec, _> = toml::from_str(
+        r#"
+type = "auto"
+target = "target_0"
+"#,
+    );
+    assert!(result.is_err(), "auto with a single target must not parse");
+}
