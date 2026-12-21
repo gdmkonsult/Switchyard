@@ -69,7 +69,9 @@ jobs:
         run: |
           ACTUAL=$(docker run --rm "$IMAGE" --version)
           echo "$ACTUAL"
-          if [[ "$ACTUAL" != "switchyard-server $EXPECTED" ]]; then
+          # Upstream may append build metadata (e.g. "(git unknown)"), so match
+          # the version prefix instead of the whole line.
+          if [[ "$ACTUAL" != "switchyard-server $EXPECTED"* ]]; then
             echo "::error::Image reports '$ACTUAL', expected 'switchyard-server $EXPECTED'" >&2
             exit 1
           fi
